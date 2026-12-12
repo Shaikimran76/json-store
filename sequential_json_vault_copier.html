@@ -2,7 +2,8 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#090b10">
     <title>Sequential JSON Vault & Copier</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -23,27 +24,43 @@
                     },
                     colors: {
                         obsidian: '#090b10',
-                        slateCard: 'rgba(17, 22, 33, 0.72)',
+                        slateCard: 'rgba(17, 22, 33, 0.78)',
                     }
                 }
             }
         }
     </script>
     <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
         body {
             background-color: #090b10;
             background-image: 
-                radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
-                radial-gradient(circle at 85% 80%, rgba(99, 102, 241, 0.08) 0%, transparent 45%);
+                radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.09) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(99, 102, 241, 0.09) 0%, transparent 45%);
             color: #f1f5f9;
             min-height: 100vh;
-            overflow-x: hidden;
+            min-height: 100dvh;
+            padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        button, input, label, a {
+            touch-action: manipulation;
         }
 
         .glass-panel {
-            background: rgba(15, 20, 30, 0.74);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            background: rgba(15, 20, 30, 0.78);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(255, 255, 255, 0.08);
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
         }
@@ -53,10 +70,23 @@
             border: 1px solid rgba(255, 255, 255, 0.07);
         }
 
-        /* Custom Scrollbar for JSON Viewer */
+        .mobile-thumb-bar {
+            background: rgba(11, 15, 23, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.09);
+            padding-bottom: calc(0.65rem + env(safe-area-inset-bottom));
+        }
+
+        /* Touch-friendly internal scrolling for JSON Viewer */
+        .json-scroll-container {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
         ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
+            width: 6px;
+            height: 6px;
         }
         ::-webkit-scrollbar-track {
             background: rgba(9, 11, 16, 0.6);
@@ -78,93 +108,100 @@
         .json-null { color: #94a3b8; font-style: italic; }
 
         @keyframes fadeSlideUp {
-            from { opacity: 0; transform: translateY(10px); }
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
         .animate-reveal {
-            animation: fadeSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation: fadeSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
 </head>
 <body class="font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 flex flex-col">
 
-    <!-- Top Header -->
-    <header class="w-full border-b border-white/[0.07] bg-[#090b10]/80 backdrop-blur-md sticky top-0 z-30">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3 min-w-0">
+    <!-- Top Compact Sticky Header -->
+    <header class="w-full border-b border-white/[0.07] bg-[#090b10]/85 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 min-h-[56px] sm:min-h-[64px] py-2 flex items-center justify-between gap-2 sm:gap-4">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border border-sky-400/30 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                     </svg>
                 </div>
-                <div class="truncate">
+                <div class="min-w-0 flex-1">
                     <h1 class="text-sm sm:text-base font-semibold tracking-tight text-slate-100 truncate">Sequential JSON Vault</h1>
-                    <p id="headerArchiveName" class="text-xs text-slate-400 font-mono truncate">100% Local • Zero Server Upload</p>
+                    <p id="headerArchiveName" class="text-[11px] sm:text-xs text-slate-400 font-mono truncate">100% Local • Zero Server Upload</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-                <span id="resumeBadge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="resumeBadgeText">Session Restored</span>
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <span id="resumeBadge" class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 max-w-[155px] sm:max-w-none">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                    <span id="resumeBadgeText" class="truncate">Resumed</span>
                 </span>
-                <button id="resetArchiveBtn" class="hidden px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 transition-all">
-                    Load Different ZIP / Reset
+                <button id="resetArchiveBtn" aria-label="Load New ZIP or Reset" class="hidden min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 transition-all items-center gap-1.5">
+                    <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span class="hidden xs:inline sm:inline">New ZIP</span>
+                    <span class="hidden md:inline">/ Reset</span>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 flex flex-col justify-center">
+    <!-- Main Container (extra bottom padding on mobile/tablet for sticky thumb-zone bar) -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 pt-4 sm:pt-8 pb-28 md:pb-10 flex flex-col justify-start md:justify-center">
 
         <!-- Loading / Restoring Spinner View -->
-        <div id="loadingState" class="glass-panel rounded-2xl p-10 text-center max-w-lg mx-auto w-full">
+        <div id="loadingState" class="glass-panel rounded-2xl p-6 sm:p-10 text-center max-w-lg mx-auto w-full my-auto">
             <div class="w-12 h-12 rounded-full border-2 border-sky-500/30 border-t-sky-400 animate-spin mx-auto mb-4"></div>
             <h2 id="loadingTitle" class="text-base font-semibold text-slate-100">Checking Saved Session...</h2>
             <p id="loadingSubtitle" class="text-xs text-slate-400 mt-1">Restoring local IndexedDB vault if available</p>
+            <div id="extractProgressWrap" class="hidden mt-4 w-full h-1.5 rounded-full bg-slate-900 overflow-hidden border border-white/5">
+                <div id="extractProgressFill" class="h-full bg-sky-400 transition-all duration-150" style="width: 0%"></div>
+            </div>
         </div>
 
         <!-- Upload / Dropzone View -->
-        <div id="uploadState" class="hidden max-w-2xl mx-auto w-full animate-reveal">
-            <div class="glass-panel rounded-3xl p-6 sm:p-10">
-                <div class="text-center mb-6">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono bg-sky-500/10 text-sky-300 border border-sky-500/20 mb-3">
+        <div id="uploadState" class="hidden max-w-2xl mx-auto w-full my-auto animate-reveal">
+            <div class="glass-panel rounded-2xl sm:rounded-3xl p-5 sm:p-10">
+                <div class="text-center mb-5 sm:mb-6">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-mono bg-sky-500/10 text-sky-300 border border-sky-500/20 mb-3">
                         Client-Side IndexedDB Persistence
                     </span>
-                    <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Load Your JSON Archive</h2>
-                    <p class="text-sm text-slate-400 mt-2 max-w-md mx-auto">
-                        Select your <code class="text-slate-200 font-mono">.zip</code> file (e.g., <code class="text-sky-300 font-mono text-xs">storelex_eligible_accounts.zip</code>) or multiple <code class="text-slate-200 font-mono">.json</code> files. Progress is saved automatically in your browser.
+                    <h2 class="text-xl sm:text-3xl font-bold tracking-tight text-white">Load Your JSON Archive</h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
+                        Select your <code class="text-slate-200 font-mono">.zip</code> file (e.g., <code class="text-sky-300 font-mono text-[11px] sm:text-xs break-all">storelex_eligible_accounts.zip</code>) or multiple <code class="text-slate-200 font-mono">.json</code> files. Progress saves automatically in your browser.
                     </p>
                 </div>
 
-                <!-- Drop Zone -->
-                <label id="dropZone" for="fileInput" class="group relative flex flex-col items-center justify-center w-full h-56 rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400/60 bg-slate-900/40 hover:bg-sky-500/[0.04] transition-all cursor-pointer p-6 text-center">
-                    <div class="w-14 h-14 rounded-2xl bg-slate-800/80 group-hover:bg-sky-500/20 border border-white/10 group-hover:border-sky-400/40 flex items-center justify-center mb-4 transition-all">
-                        <svg class="w-7 h-7 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <!-- Touch-Friendly Drop Zone -->
+                <label id="dropZone" for="fileInput" class="group relative flex flex-col items-center justify-center w-full min-h-[190px] sm:h-56 rounded-2xl border-2 border-dashed border-slate-700 hover:border-sky-400/60 active:border-sky-400 bg-slate-900/40 hover:bg-sky-500/[0.04] transition-all cursor-pointer p-5 sm:p-6 text-center">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-slate-800/80 group-hover:bg-sky-500/20 border border-white/10 group-hover:border-sky-400/40 flex items-center justify-center mb-3 sm:mb-4 transition-all">
+                        <svg class="w-6 h-6 sm:w-7 sm:h-7 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                         </svg>
                     </div>
                     <p class="text-sm font-semibold text-slate-200 group-hover:text-white">
-                        Click to choose ZIP or JSON files, or drag & drop here
+                        Tap to choose ZIP or JSON files
                     </p>
-                    <p class="text-xs text-slate-400 mt-1.5">
-                        Supports large archives with thousands of JSON files • 100% private in browser
+                    <p class="text-xs text-slate-400 mt-1.5 max-w-xs sm:max-w-none">
+                        Or drag & drop here • Supports thousands of JSON files privately
                     </p>
                     <input id="fileInput" type="file" accept=".zip,.json,application/zip,application/json" multiple class="hidden" />
                 </label>
 
-                <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-400">
+                <div class="mt-5 sm:mt-6 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs text-slate-400">
                     <div class="glass-subtle rounded-xl p-3 flex items-center gap-2.5">
-                        <span class="text-sky-400 font-mono font-bold">01</span>
+                        <span class="text-sky-400 font-mono font-bold shrink-0">01</span>
                         <span>Confirmation gate before revealing any JSON</span>
                     </div>
                     <div class="glass-subtle rounded-xl p-3 flex items-center gap-2.5">
-                        <span class="text-emerald-400 font-mono font-bold">02</span>
-                        <span>One-click clipboard copy with copied status tracking</span>
+                        <span class="text-emerald-400 font-mono font-bold shrink-0">02</span>
+                        <span>One-tap clipboard copy with copied status tracking</span>
                     </div>
                     <div class="glass-subtle rounded-xl p-3 flex items-center gap-2.5">
-                        <span class="text-indigo-400 font-mono font-bold">03</span>
+                        <span class="text-indigo-400 font-mono font-bold shrink-0">03</span>
                         <span>Auto-resumes exact index after closing tab</span>
                     </div>
                 </div>
@@ -172,25 +209,36 @@
         </div>
 
         <!-- Sequential Workspace View (One JSON at a time) -->
-        <div id="workspaceState" class="hidden w-full space-y-5 animate-reveal">
+        <div id="workspaceState" class="hidden w-full space-y-3.5 sm:space-y-5 animate-reveal">
             
+            <!-- Mobile Resume Banner (visible on compact screens where header badge may truncate) -->
+            <div id="mobileResumeBanner" class="hidden sm:hidden items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-300">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                    <span id="mobileResumeText" class="truncate font-medium">Resumed session</span>
+                </div>
+                <button id="dismissMobileBannerBtn" class="p-1 text-emerald-300/70 hover:text-emerald-200" aria-label="Dismiss banner">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
             <!-- Progress & Quick Jump Bar -->
-            <div class="glass-panel rounded-2xl p-4 sm:p-5">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-                    <div class="flex items-center gap-3">
-                        <span id="positionCounter" class="font-mono text-sm sm:text-base font-semibold text-white bg-white/[0.06] px-3 py-1 rounded-lg border border-white/10">
+            <div class="glass-panel rounded-2xl p-3.5 sm:p-5">
+                <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3">
+                    <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <span id="positionCounter" class="font-mono text-xs sm:text-base font-semibold text-white bg-white/[0.06] px-2.5 sm:px-3 py-1.5 rounded-lg border border-white/10 shrink-0">
                             Item 1 / 1,351
                         </span>
-                        <span id="copiedCounter" class="text-xs sm:text-sm text-emerald-400 font-medium">
+                        <span id="copiedCounter" class="text-xs sm:text-sm text-emerald-400 font-medium truncate">
                             0 copied
                         </span>
                     </div>
 
-                    <!-- Jump to index -->
-                    <form id="jumpForm" class="flex items-center gap-2">
-                        <label for="jumpInput" class="text-xs text-slate-400 hidden sm:inline">Jump to #:</label>
-                        <input id="jumpInput" type="number" min="1" placeholder="1" class="w-20 px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-white/10 text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-400" />
-                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-xs font-medium text-slate-200 transition">
+                    <!-- Jump to index (16px font on mobile prevents iOS Safari auto-zoom) -->
+                    <form id="jumpForm" class="flex items-center gap-1.5 sm:gap-2">
+                        <label for="jumpInput" class="text-xs text-slate-400">Jump:</label>
+                        <input id="jumpInput" type="number" inputmode="numeric" min="1" placeholder="1" class="w-20 sm:w-24 min-h-[44px] sm:min-h-[38px] px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/15 text-base sm:text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-400" />
+                        <button type="submit" class="min-h-[44px] sm:min-h-[38px] px-3.5 py-1.5 rounded-xl bg-white/[0.07] hover:bg-white/[0.14] active:bg-white/[0.18] border border-white/10 text-xs font-semibold text-slate-200 transition">
                             Go
                         </button>
                     </form>
@@ -203,68 +251,68 @@
             </div>
 
             <!-- Single JSON Item Card -->
-            <div class="glass-panel rounded-3xl overflow-hidden flex flex-col">
+            <div class="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden flex flex-col">
                 <!-- Card Top Metadata Header -->
-                <div class="px-5 sm:px-7 py-4 border-b border-white/[0.07] bg-white/[0.02] flex flex-wrap items-center justify-between gap-3">
-                    <div class="flex items-center gap-3 min-w-0">
+                <div class="px-4 sm:px-7 py-3.5 sm:py-4 border-b border-white/[0.07] bg-white/[0.02] flex items-center justify-between gap-2.5">
+                    <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
                         <div class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></div>
-                        <h2 id="currentFileName" class="font-mono text-sm sm:text-base font-semibold text-slate-100 truncate">
+                        <h2 id="currentFileName" class="font-mono text-xs sm:text-base font-semibold text-slate-100 truncate">
                             account_0000000000.json
                         </h2>
-                        <span id="itemCopiedBadge" class="hidden items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
+                        <span id="itemCopiedBadge" class="hidden items-center gap-1 px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+                            <svg class="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/></svg>
                             Copied
                         </span>
                     </div>
 
-                    <div class="flex items-center gap-2 text-xs text-slate-400 font-mono">
+                    <div class="flex items-center gap-2 text-[11px] sm:text-xs text-slate-400 font-mono shrink-0">
                         <span id="currentFileSize">0 B</span>
                     </div>
                 </div>
 
                 <!-- Content Area: Either Confirmation Gate OR Revealed JSON -->
-                <div class="relative min-h-[340px] sm:min-h-[400px] flex flex-col justify-center">
+                <div class="relative min-h-[290px] sm:min-h-[380px] flex flex-col justify-center">
                     
                     <!-- STEP 1 & 2: Hidden / Confirmation Gate -->
-                    <div id="confirmationGate" class="p-6 sm:p-12 text-center flex flex-col items-center justify-center my-auto">
+                    <div id="confirmationGate" class="p-5 sm:p-12 text-center flex flex-col items-center justify-center my-auto">
                         <!-- Initial Hidden Prompt -->
-                        <div id="gateStepInitial" class="max-w-md mx-auto space-y-5 animate-reveal">
-                            <div class="w-16 h-16 rounded-2xl bg-slate-900/90 border border-white/10 flex items-center justify-center mx-auto shadow-inner">
-                                <svg class="w-8 h-8 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div id="gateStepInitial" class="max-w-md w-full mx-auto space-y-4 sm:space-y-5 animate-reveal">
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-slate-900/90 border border-white/10 flex items-center justify-center mx-auto shadow-inner">
+                                <svg class="w-7 h-7 sm:w-8 sm:h-8 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
                                 </svg>
                             </div>
-                            <div>
-                                <p class="text-xs font-mono uppercase tracking-wider text-sky-400 mb-1">Protected Payload</p>
-                                <h3 class="text-lg sm:text-xl font-semibold text-white">JSON Content Hidden</h3>
-                                <p class="text-sm text-slate-400 mt-1.5">
-                                    Ready to inspect <span id="gateFileName1" class="font-mono text-slate-200">account.json</span>. Click below to request access.
+                            <div class="px-1">
+                                <p class="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-sky-400 mb-1">Protected Payload</p>
+                                <h3 class="text-base sm:text-xl font-semibold text-white">JSON Content Hidden</h3>
+                                <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+                                    Ready to inspect <span id="gateFileName1" class="font-mono text-slate-200 break-all">account.json</span>. Tap below to request access.
                                 </p>
                             </div>
-                            <button id="requestRevealBtn" class="px-6 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm shadow-lg shadow-sky-500/20 transition-all active:scale-[0.98]">
+                            <button id="requestRevealBtn" class="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:bg-sky-300 text-slate-950 font-semibold text-sm shadow-lg shadow-sky-500/20 transition-all active:scale-[0.98]">
                                 Reveal JSON
                             </button>
                         </div>
 
                         <!-- Explicit Confirmation Step -->
-                        <div id="gateStepConfirm" class="hidden max-w-md mx-auto space-y-5 animate-reveal">
-                            <div class="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto">
-                                <svg class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <div id="gateStepConfirm" class="hidden max-w-md w-full mx-auto space-y-4 sm:space-y-5 animate-reveal">
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mx-auto">
+                                <svg class="w-7 h-7 sm:w-8 sm:h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                                 </svg>
                             </div>
-                            <div>
-                                <p class="text-xs font-mono uppercase tracking-wider text-amber-400 mb-1">Confirmation Required</p>
-                                <h3 class="text-lg sm:text-xl font-semibold text-white">Are you sure you want to view this JSON?</h3>
-                                <p class="text-sm text-slate-400 mt-1.5">
-                                    Confirm to display the contents of <span id="gateFileName2" class="font-mono text-amber-200">account.json</span> on screen.
+                            <div class="px-1">
+                                <p class="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-amber-400 mb-1">Confirmation Required</p>
+                                <h3 class="text-base sm:text-xl font-semibold text-white">Are you sure you want to view this JSON?</h3>
+                                <p class="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
+                                    Confirm to display the contents of <span id="gateFileName2" class="font-mono text-amber-200 break-all">account.json</span> on screen.
                                 </p>
                             </div>
-                            <div class="flex items-center justify-center gap-3 pt-1">
-                                <button id="cancelRevealBtn" class="px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-sm font-medium text-slate-300 transition">
+                            <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 pt-1">
+                                <button id="cancelRevealBtn" class="min-h-[46px] px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-sm font-medium text-slate-300 transition">
                                     Cancel
                                 </button>
-                                <button id="confirmRevealBtn" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98]">
+                                <button id="confirmRevealBtn" class="min-h-[48px] px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-300 text-slate-950 font-semibold text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98]">
                                     Yes, Show JSON
                                 </button>
                             </div>
@@ -273,52 +321,61 @@
 
                     <!-- STEP 3: Revealed JSON Viewer -->
                     <div id="revealedViewer" class="hidden flex-col h-full animate-reveal">
-                        <!-- Viewer Toolbar -->
-                        <div class="px-5 py-2.5 bg-slate-950/60 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs text-slate-400">Copy Format:</span>
-                                <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-white/10">
-                                    <button id="formatPrettyBtn" class="px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300 transition">
+                        <!-- Responsive Viewer Toolbar -->
+                        <div class="px-3.5 sm:px-5 py-2.5 bg-slate-950/70 border-b border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                                <!-- Format Switcher -->
+                                <div class="inline-flex rounded-xl bg-slate-900 p-0.5 border border-white/10">
+                                    <button id="formatPrettyBtn" class="min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 transition">
                                         Pretty
                                     </button>
-                                    <button id="formatMinifiedBtn" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition">
+                                    <button id="formatMinifiedBtn" class="min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition">
                                         Minified
                                     </button>
                                 </div>
+
+                                <!-- Word-Wrap Toggle for Small Phones -->
+                                <button id="wrapToggleBtn" aria-pressed="false" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-slate-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h11a3 3 0 110 6h-3m0 0l2-2m-2 2l2 2M4 18h5"/>
+                                    </svg>
+                                    <span id="wrapToggleLabel">Wrap: Off</span>
+                                </button>
                             </div>
 
-                            <div class="flex items-center gap-2">
-                                <button id="hideAgainBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition">
-                                    Hide JSON
+                            <div class="flex items-center gap-2 ml-auto sm:ml-0">
+                                <button id="hideAgainBtn" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 transition">
+                                    Hide
                                 </button>
-                                <button id="copyJsonBtn" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-md shadow-sky-500/20 transition-all active:scale-[0.97]">
-                                    <svg id="copyIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <!-- Desktop Copy Button (mobile uses sticky bottom thumb bar Copy button) -->
+                                <button id="copyJsonBtnDesktop" class="hidden md:inline-flex items-center gap-2 min-h-[40px] px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm shadow-md shadow-sky-500/20 transition-all active:scale-[0.97]">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
                                     </svg>
-                                    <span id="copyBtnText">Copy JSON to Clipboard</span>
+                                    <span class="copy-btn-label">Copy JSON to Clipboard</span>
                                 </button>
                             </div>
                         </div>
 
-                        <!-- Syntax Highlighted Code Block -->
-                        <div class="p-5 sm:p-6 bg-[#07090d]/90 overflow-auto max-h-[440px]">
+                        <!-- Syntax Highlighted Code Block (Touch-scrollable X & Y without breaking viewport width) -->
+                        <div class="json-scroll-container p-4 sm:p-6 bg-[#07090d]/95 overflow-auto max-h-[52dvh] sm:max-h-[440px] w-full">
                             <pre id="jsonCodeDisplay" class="font-mono text-xs sm:text-sm leading-relaxed text-slate-200 whitespace-pre"></pre>
                         </div>
                     </div>
                 </div>
 
-                <!-- Bottom Navigation Footer -->
-                <div class="px-5 sm:px-7 py-4 border-t border-white/[0.07] bg-white/[0.02] flex items-center justify-between gap-4">
-                    <button id="prevBtn" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-35 disabled:pointer-events-none border border-white/10 text-sm font-medium text-slate-200 transition">
+                <!-- Desktop Integrated Bottom Navigation Footer (>= 768px) -->
+                <div class="hidden md:flex px-7 py-4 border-t border-white/[0.07] bg-white/[0.02] items-center justify-between gap-4">
+                    <button id="prevBtnDesktop" class="inline-flex items-center gap-2 min-h-[44px] px-5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-35 disabled:pointer-events-none border border-white/10 text-sm font-medium text-slate-200 transition">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                         <span>Previous</span>
                     </button>
 
-                    <span class="text-xs text-slate-500 hidden sm:inline">
+                    <span class="text-xs text-slate-500">
                         Progress auto-saves locally on every step
                     </span>
 
-                    <button id="nextBtn" class="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-35 disabled:pointer-events-none text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98]">
+                    <button id="nextBtnDesktop" class="inline-flex items-center gap-2 min-h-[44px] px-6 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-35 disabled:pointer-events-none text-white font-semibold text-sm shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98]">
                         <span>Next</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                     </button>
@@ -327,40 +384,65 @@
         </div>
     </main>
 
-    <!-- Custom Modal for Reset Confirmation (Replaces confirm()) -->
+    <!-- Mobile & Tablet Sticky Thumb-Zone Action Bar (< 768px) -->
+    <nav id="mobileThumbBar" aria-label="Mobile navigation and copy controls" class="hidden md:hidden fixed bottom-0 inset-x-0 z-30 mobile-thumb-bar px-3 pt-2.5">
+        <div class="max-w-lg mx-auto grid grid-cols-12 gap-2 items-center">
+            <!-- Previous (3 cols) -->
+            <button id="prevBtnMobile" aria-label="Previous JSON" class="col-span-3 min-h-[48px] px-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] active:bg-white/[0.18] disabled:opacity-35 disabled:pointer-events-none border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1 transition">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                <span>Prev</span>
+            </button>
+
+            <!-- Primary Center Action: Copy JSON when revealed, or Reveal shortcut when locked (6 cols) -->
+            <button id="copyJsonBtnMobile" class="col-span-6 min-h-[48px] px-3 rounded-xl bg-sky-500 hover:bg-sky-400 active:bg-sky-300 disabled:opacity-40 disabled:bg-slate-800 disabled:text-slate-400 text-slate-950 font-semibold text-xs sm:text-sm shadow-lg shadow-sky-500/20 flex items-center justify-center gap-1.5 transition-all active:scale-[0.98]">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                </svg>
+                <span class="copy-btn-label truncate">Copy JSON</span>
+            </button>
+
+            <!-- Next (3 cols) -->
+            <button id="nextBtnMobile" aria-label="Next JSON" class="col-span-3 min-h-[48px] px-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:bg-indigo-300 disabled:opacity-35 disabled:pointer-events-none text-white font-semibold text-xs flex items-center justify-center gap-1 shadow-lg shadow-indigo-500/20 transition">
+                <span>Next</span>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Custom Modal for Reset Confirmation -->
     <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-        <div class="glass-panel rounded-2xl max-w-md w-full p-6 space-y-4 animate-reveal">
-            <h3 class="text-lg font-semibold text-white">Reset Vault & Load Different Archive?</h3>
-            <p class="text-sm text-slate-400">
+        <div class="glass-panel rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 animate-reveal">
+            <h3 class="text-base sm:text-lg font-semibold text-white">Reset Vault & Load Different Archive?</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 This will clear the currently stored archive and your saved progress index from this browser so you can upload a new ZIP or JSON batch.
             </p>
-            <div class="flex justify-end gap-3 pt-2">
-                <button id="cancelResetModalBtn" class="px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-sm font-medium text-slate-300">
+            <div class="flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 pt-2">
+                <button id="cancelResetModalBtn" class="min-h-[44px] px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-sm font-medium text-slate-300">
                     Keep Current Session
                 </button>
-                <button id="confirmResetModalBtn" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm">
+                <button id="confirmResetModalBtn" class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-sm">
                     Yes, Reset & Upload New
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 pointer-events-none transition-all duration-300">
-        <div class="glass-panel px-4 py-3 rounded-xl border border-sky-400/30 flex items-center gap-2.5 shadow-2xl">
-            <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="toastMessage" class="text-xs sm:text-sm font-medium text-slate-100">Notification</span>
+    <!-- Responsive Toast Notification (positioned above mobile thumb bar on small screens) -->
+    <div id="toast" class="fixed bottom-24 md:bottom-6 inset-x-3 sm:inset-x-auto sm:right-6 z-50 transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300 flex justify-center sm:justify-end">
+        <div class="glass-panel px-4 py-3 rounded-xl border border-sky-400/30 flex items-center gap-2.5 shadow-2xl max-w-full">
+            <span id="toastDot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="toastMessage" class="text-xs sm:text-sm font-medium text-slate-100 truncate">Notification</span>
         </div>
     </div>
 
-    <!-- Hidden textarea fallback for reliable iFrame clipboard copy -->
-    <textarea id="clipboardFallback" class="fixed -left-[9999px] top-0 opacity-0" aria-hidden="true"></textarea>
+    <!-- Hidden textarea fallback for reliable mobile WebView / iFrame clipboard copy -->
+    <textarea id="clipboardFallback" class="fixed -left-[9999px] top-0 opacity-0" readonly aria-hidden="true"></textarea>
 
     <script>
         /**
-         * Sequential JSON Vault & Copier
-         * Stores extracted JSON records and cursor state in IndexedDB + localStorage backup
-         * so closing and reopening the browser resumes at the exact item.
+         * Sequential JSON Vault & Copier (Adaptive Mobile-First Edition)
+         * Persists extracted JSON records and cursor position in IndexedDB + localStorage
+         * so closing and reopening resumes at the exact file index across all devices.
          */
 
         const DB_NAME = 'SequentialJsonVaultDB';
@@ -375,19 +457,25 @@
             items: [], // Array of { name: string, raw: string, size: number, copied: boolean }
             currentIndex: 0,
             isRevealed: false,
-            copyFormat: 'pretty' // 'pretty' | 'minified'
+            copyFormat: 'pretty', // 'pretty' | 'minified'
+            wordWrap: false
         };
 
         // DOM Elements
         const loadingState = document.getElementById('loadingState');
         const loadingTitle = document.getElementById('loadingTitle');
         const loadingSubtitle = document.getElementById('loadingSubtitle');
+        const extractProgressWrap = document.getElementById('extractProgressWrap');
+        const extractProgressFill = document.getElementById('extractProgressFill');
         const uploadState = document.getElementById('uploadState');
         const workspaceState = document.getElementById('workspaceState');
 
         const headerArchiveName = document.getElementById('headerArchiveName');
         const resumeBadge = document.getElementById('resumeBadge');
         const resumeBadgeText = document.getElementById('resumeBadgeText');
+        const mobileResumeBanner = document.getElementById('mobileResumeBanner');
+        const mobileResumeText = document.getElementById('mobileResumeText');
+        const dismissMobileBannerBtn = document.getElementById('dismissMobileBannerBtn');
         const resetArchiveBtn = document.getElementById('resetArchiveBtn');
 
         const dropZone = document.getElementById('dropZone');
@@ -415,13 +503,19 @@
         const revealedViewer = document.getElementById('revealedViewer');
         const formatPrettyBtn = document.getElementById('formatPrettyBtn');
         const formatMinifiedBtn = document.getElementById('formatMinifiedBtn');
+        const wrapToggleBtn = document.getElementById('wrapToggleBtn');
+        const wrapToggleLabel = document.getElementById('wrapToggleLabel');
         const hideAgainBtn = document.getElementById('hideAgainBtn');
-        const copyJsonBtn = document.getElementById('copyJsonBtn');
-        const copyBtnText = document.getElementById('copyBtnText');
+        const copyJsonBtnDesktop = document.getElementById('copyJsonBtnDesktop');
+        const copyJsonBtnMobile = document.getElementById('copyJsonBtnMobile');
+        const copyBtnLabels = document.querySelectorAll('.copy-btn-label');
         const jsonCodeDisplay = document.getElementById('jsonCodeDisplay');
 
-        const prevBtn = document.getElementById('prevBtn');
-        const nextBtn = document.getElementById('nextBtn');
+        const mobileThumbBar = document.getElementById('mobileThumbBar');
+        const prevBtnDesktop = document.getElementById('prevBtnDesktop');
+        const nextBtnDesktop = document.getElementById('nextBtnDesktop');
+        const prevBtnMobile = document.getElementById('prevBtnMobile');
+        const nextBtnMobile = document.getElementById('nextBtnMobile');
 
         const resetModal = document.getElementById('resetModal');
         const cancelResetModalBtn = document.getElementById('cancelResetModalBtn');
@@ -451,7 +545,6 @@
 
         async function saveSessionToDB() {
             try {
-                // Save fast metadata backup in localStorage
                 localStorage.setItem(LS_BACKUP_KEY, JSON.stringify({
                     archiveName: appState.archiveName,
                     currentIndex: appState.currentIndex,
@@ -477,7 +570,6 @@
         }
 
         async function updateCursorInDB() {
-            // Optimized update when only currentIndex or copied flags change
             return saveSessionToDB();
         }
 
@@ -519,12 +611,12 @@
         let toastTimer = null;
         function showToast(msg, type = 'success') {
             toastMessage.textContent = msg;
-            toastDot.className = `w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}`;
-            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            toastDot.className = `w-2 h-2 rounded-full shrink-0 ${type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}`;
+            toast.classList.remove('translate-y-24', 'opacity-0', 'pointer-events-none');
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
-                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
-            }, 2800);
+                toast.classList.add('translate-y-24', 'opacity-0', 'pointer-events-none');
+            }, 2600);
         }
 
         function formatBytes(bytes) {
@@ -564,7 +656,6 @@
                     }
                 );
             } catch (e) {
-                // Fallback if file contains slightly non-standard JSON
                 return escapeHtml(jsonStr);
             }
         }
@@ -589,6 +680,9 @@
             loadingState.classList.remove('hidden');
             uploadState.classList.add('hidden');
             workspaceState.classList.add('hidden');
+            mobileThumbBar.classList.add('hidden');
+            extractProgressWrap.classList.remove('hidden');
+            extractProgressFill.style.width = '5%';
             loadingTitle.textContent = 'Extracting & Indexing JSON Files...';
             loadingSubtitle.textContent = 'Processing locally in your browser';
 
@@ -608,13 +702,14 @@
                         }
                     });
 
-                    // Sort naturally by filename
                     jsonEntries.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 
                     const totalEntries = jsonEntries.length;
                     for (let i = 0; i < totalEntries; i++) {
-                        if (i % 150 === 0) {
-                            loadingSubtitle.textContent = `Extracted ${i.toLocaleString()} of ${totalEntries.toLocaleString()} JSON files...`;
+                        if (i % 100 === 0 || i === totalEntries - 1) {
+                            const pct = Math.max(8, Math.round(((i + 1) / totalEntries) * 90));
+                            extractProgressFill.style.width = `${pct}%`;
+                            loadingSubtitle.textContent = `Extracted ${(i + 1).toLocaleString()} of ${totalEntries.toLocaleString()} JSON files...`;
                         }
                         const entry = jsonEntries[i];
                         const content = await entry.async('string');
@@ -627,12 +722,13 @@
                         });
                     }
                 } else {
-                    // Multiple or single .json files
                     const filesArray = Array.from(fileList).filter(f => f.name.toLowerCase().endsWith('.json'));
                     filesArray.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
                     archiveLabel = filesArray.length === 1 ? filesArray[0].name : `${filesArray.length} JSON files batch`;
 
                     for (let i = 0; i < filesArray.length; i++) {
+                        const pct = Math.max(10, Math.round(((i + 1) / filesArray.length) * 90));
+                        extractProgressFill.style.width = `${pct}%`;
                         const content = await filesArray[i].text();
                         extractedItems.push({
                             name: filesArray[i].name,
@@ -645,6 +741,7 @@
 
                 if (extractedItems.length === 0) {
                     showToast('No valid .json files found in selection.', 'error');
+                    extractProgressWrap.classList.add('hidden');
                     loadingState.classList.add('hidden');
                     uploadState.classList.remove('hidden');
                     return;
@@ -655,16 +752,20 @@
                 appState.currentIndex = 0;
                 appState.isRevealed = false;
 
+                extractProgressFill.style.width = '96%';
                 loadingTitle.textContent = 'Saving Vault to Browser Storage...';
                 loadingSubtitle.textContent = `Persisting ${extractedItems.length.toLocaleString()} records in IndexedDB`;
                 await saveSessionToDB();
 
+                extractProgressFill.style.width = '100%';
+                extractProgressWrap.classList.add('hidden');
                 loadingState.classList.add('hidden');
                 enterWorkspace(false);
                 showToast(`Loaded ${extractedItems.length.toLocaleString()} JSON files!`);
             } catch (error) {
                 console.error(error);
                 showToast('Error reading archive. Please check the file.', 'error');
+                extractProgressWrap.classList.add('hidden');
                 loadingState.classList.add('hidden');
                 uploadState.classList.remove('hidden');
             }
@@ -677,16 +778,28 @@
             uploadState.classList.add('hidden');
             loadingState.classList.add('hidden');
             workspaceState.classList.remove('hidden');
+
+            // Show reset button & mobile thumb bar
             resetArchiveBtn.classList.remove('hidden');
+            resetArchiveBtn.classList.add('inline-flex');
+            mobileThumbBar.classList.remove('hidden');
 
             headerArchiveName.textContent = appState.archiveName;
 
             if (isResumed) {
+                const msg = `Resumed at #${(appState.currentIndex + 1).toLocaleString()} of ${appState.items.length.toLocaleString()}`;
                 resumeBadge.classList.remove('hidden');
                 resumeBadge.classList.add('inline-flex');
-                resumeBadgeText.textContent = `Resumed at #${(appState.currentIndex + 1).toLocaleString()} of ${appState.items.length.toLocaleString()}`;
+                resumeBadgeText.textContent = msg;
+
+                mobileResumeBanner.classList.remove('hidden');
+                mobileResumeBanner.classList.add('flex');
+                mobileResumeText.textContent = msg;
             } else {
                 resumeBadge.classList.add('hidden');
+                resumeBadge.classList.remove('inline-flex');
+                mobileResumeBanner.classList.add('hidden');
+                mobileResumeBanner.classList.remove('flex');
             }
 
             renderCurrentItem();
@@ -696,7 +809,6 @@
             const total = appState.items.length;
             if (total === 0) return;
 
-            // Clamp index
             if (appState.currentIndex < 0) appState.currentIndex = 0;
             if (appState.currentIndex >= total) appState.currentIndex = total - 1;
 
@@ -728,8 +840,10 @@
             gateFileName1.textContent = currentItem.name;
             gateFileName2.textContent = currentItem.name;
 
-            // Reset Copy Button label
-            copyBtnText.textContent = 'Copy JSON to Clipboard';
+            // Reset Copy Button labels
+            copyBtnLabels.forEach(el => {
+                el.textContent = el.closest('#copyJsonBtnMobile') ? 'Copy JSON' : 'Copy JSON to Clipboard';
+            });
 
             // Show Gate vs Revealed JSON
             if (appState.isRevealed) {
@@ -737,17 +851,46 @@
                 revealedViewer.classList.remove('hidden');
                 revealedViewer.classList.add('flex');
                 jsonCodeDisplay.innerHTML = syntaxHighlightJSON(currentItem.raw);
+                applyWordWrapClass();
+
+                // Enable mobile sticky Copy button
+                copyJsonBtnMobile.disabled = false;
+                copyJsonBtnMobile.title = 'Copy JSON to Clipboard';
             } else {
                 revealedViewer.classList.add('hidden');
                 revealedViewer.classList.remove('flex');
                 confirmationGate.classList.remove('hidden');
                 gateStepInitial.classList.remove('hidden');
                 gateStepConfirm.classList.add('hidden');
+
+                // Disable mobile sticky Copy button until JSON is confirmed & revealed
+                copyJsonBtnMobile.disabled = true;
+                copyJsonBtnMobile.title = 'Reveal JSON first to copy';
             }
 
-            // Navigation button states
-            prevBtn.disabled = appState.currentIndex === 0;
-            nextBtn.disabled = appState.currentIndex === total - 1;
+            // Navigation button states (Desktop + Mobile)
+            const isFirst = appState.currentIndex === 0;
+            const isLast = appState.currentIndex === total - 1;
+            prevBtnDesktop.disabled = isFirst;
+            prevBtnMobile.disabled = isFirst;
+            nextBtnDesktop.disabled = isLast;
+            nextBtnMobile.disabled = isLast;
+        }
+
+        function applyWordWrapClass() {
+            if (appState.wordWrap) {
+                jsonCodeDisplay.classList.remove('whitespace-pre');
+                jsonCodeDisplay.classList.add('whitespace-pre-wrap', 'break-all');
+                wrapToggleLabel.textContent = 'Wrap: On';
+                wrapToggleBtn.setAttribute('aria-pressed', 'true');
+                wrapToggleBtn.classList.add('bg-sky-500/20', 'text-sky-300', 'border-sky-400/30');
+            } else {
+                jsonCodeDisplay.classList.remove('whitespace-pre-wrap', 'break-all');
+                jsonCodeDisplay.classList.add('whitespace-pre');
+                wrapToggleLabel.textContent = 'Wrap: Off';
+                wrapToggleBtn.setAttribute('aria-pressed', 'false');
+                wrapToggleBtn.classList.remove('bg-sky-500/20', 'text-sky-300', 'border-sky-400/30');
+            }
         }
 
         async function navigateTo(newIndex) {
@@ -761,11 +904,50 @@
             await updateCursorInDB();
         }
 
+        async function copyCurrentJsonToClipboard() {
+            const currentItem = appState.items[appState.currentIndex];
+            if (!currentItem || !appState.isRevealed) return;
+
+            const textToCopy = getFormattedPayload(currentItem.raw, appState.copyFormat);
+
+            // Reliable fallback textarea copy for mobile WebViews & sandboxed iFrames
+            let copiedSuccess = false;
+            try {
+                clipboardFallback.value = textToCopy;
+                clipboardFallback.focus();
+                clipboardFallback.select();
+                clipboardFallback.setSelectionRange(0, textToCopy.length);
+                copiedSuccess = document.execCommand('copy');
+            } catch (err) {
+                copiedSuccess = false;
+            }
+
+            if (!copiedSuccess && navigator.clipboard) {
+                try {
+                    await navigator.clipboard.writeText(textToCopy);
+                    copiedSuccess = true;
+                } catch (e) {
+                    copiedSuccess = false;
+                }
+            }
+
+            if (copiedSuccess) {
+                currentItem.copied = true;
+                renderCurrentItem();
+                copyBtnLabels.forEach(el => {
+                    el.textContent = 'Copied!';
+                });
+                await updateCursorInDB();
+                showToast(`Copied ${currentItem.name} (${appState.copyFormat})`);
+            } else {
+                showToast('Could not access clipboard automatically.', 'error');
+            }
+        }
+
         // ==========================================
         // Event Listeners
         // ==========================================
 
-        // File input & Drag/Drop
         fileInput.addEventListener('change', (e) => {
             handleFiles(e.target.files);
             fileInput.value = '';
@@ -818,61 +1000,42 @@
         // Copy Format Toggles (Pretty vs Minified)
         formatPrettyBtn.addEventListener('click', () => {
             appState.copyFormat = 'pretty';
-            formatPrettyBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300 transition';
-            formatMinifiedBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+            formatPrettyBtn.className = 'min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 transition';
+            formatMinifiedBtn.className = 'min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition';
         });
 
         formatMinifiedBtn.addEventListener('click', () => {
             appState.copyFormat = 'minified';
-            formatMinifiedBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-sky-500/20 text-sky-300 transition';
-            formatPrettyBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-slate-400 hover:text-slate-200 transition';
+            formatMinifiedBtn.className = 'min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 transition';
+            formatPrettyBtn.className = 'min-h-[38px] px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-slate-200 transition';
         });
 
-        // Copy JSON to Clipboard
-        copyJsonBtn.addEventListener('click', async () => {
-            const currentItem = appState.items[appState.currentIndex];
-            if (!currentItem) return;
-
-            const textToCopy = getFormattedPayload(currentItem.raw, appState.copyFormat);
-
-            // Use execCommand fallback reliably in sandboxed iFrames, with navigator.clipboard support
-            let copiedSuccess = false;
-            try {
-                clipboardFallback.value = textToCopy;
-                clipboardFallback.select();
-                clipboardFallback.setSelectionRange(0, textToCopy.length);
-                copiedSuccess = document.execCommand('copy');
-            } catch (err) {
-                copiedSuccess = false;
-            }
-
-            if (!copiedSuccess && navigator.clipboard) {
-                try {
-                    await navigator.clipboard.writeText(textToCopy);
-                    copiedSuccess = true;
-                } catch (e) {
-                    copiedSuccess = false;
-                }
-            }
-
-            if (copiedSuccess) {
-                currentItem.copied = true;
-                copyBtnText.textContent = 'Copied!';
-                renderCurrentItem();
-                await updateCursorInDB();
-                showToast(`Copied ${currentItem.name} (${appState.copyFormat})`);
-            } else {
-                showToast('Could not access clipboard automatically.', 'error');
-            }
+        // Word-Wrap Toggle
+        wrapToggleBtn.addEventListener('click', () => {
+            appState.wordWrap = !appState.wordWrap;
+            applyWordWrapClass();
         });
 
-        // Navigation
-        prevBtn.addEventListener('click', () => navigateTo(appState.currentIndex - 1));
-        nextBtn.addEventListener('click', () => navigateTo(appState.currentIndex + 1));
+        // Copy JSON Buttons (Desktop + Mobile Sticky Thumb Bar)
+        copyJsonBtnDesktop.addEventListener('click', copyCurrentJsonToClipboard);
+        copyJsonBtnMobile.addEventListener('click', copyCurrentJsonToClipboard);
+
+        // Navigation (Desktop + Mobile Sticky Thumb Bar)
+        prevBtnDesktop.addEventListener('click', () => navigateTo(appState.currentIndex - 1));
+        nextBtnDesktop.addEventListener('click', () => navigateTo(appState.currentIndex + 1));
+        prevBtnMobile.addEventListener('click', () => navigateTo(appState.currentIndex - 1));
+        nextBtnMobile.addEventListener('click', () => navigateTo(appState.currentIndex + 1));
+
+        // Dismiss Mobile Resume Banner
+        dismissMobileBannerBtn.addEventListener('click', () => {
+            mobileResumeBanner.classList.add('hidden');
+            mobileResumeBanner.classList.remove('flex');
+        });
 
         // Jump Form
         jumpForm.addEventListener('submit', (e) => {
             e.preventDefault();
+            jumpInput.blur(); // Dismiss mobile keyboard on submit
             const val = parseInt(jumpInput.value, 10);
             if (!isNaN(val) && val >= 1 && val <= appState.items.length) {
                 navigateTo(val - 1);
@@ -898,11 +1061,17 @@
                 items: [],
                 currentIndex: 0,
                 isRevealed: false,
-                copyFormat: 'pretty'
+                copyFormat: 'pretty',
+                wordWrap: false
             };
             headerArchiveName.textContent = '100% Local • Zero Server Upload';
             resumeBadge.classList.add('hidden');
+            resumeBadge.classList.remove('inline-flex');
+            mobileResumeBanner.classList.add('hidden');
+            mobileResumeBanner.classList.remove('flex');
             resetArchiveBtn.classList.add('hidden');
+            resetArchiveBtn.classList.remove('inline-flex');
+            mobileThumbBar.classList.add('hidden');
             workspaceState.classList.add('hidden');
             uploadState.classList.remove('hidden');
             showToast('Vault cleared. Ready for new archive.');
